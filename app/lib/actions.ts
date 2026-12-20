@@ -1,58 +1,25 @@
-"use server";
-
+import "server-only";
 import { cookies } from "next/headers";
+import { cache } from "react";
+import { notFound } from "next/navigation";
+import { ACCESS, backend } from "./session";
 
-export async function handleLogin(
-  userId: string,
-  accessToken: string,
-  refreshToken: string
-) {
-  const cookieStore = await cookies();
+export const getUserId = cache(async (): Promise<string | null> => {
+  const token = (await cookies()).get(ACCESS)?.value;
+  if (!token) return null;
+  const result = await backend("/api/auth/user/", { headers: { Authorization: "Bearer " + token } });
+  return result.ok ? (await result.json()).id : null;
+});
 
-  cookieStore.set("session_userid", userId, {
-    httpOnly: true,
-    secure: false,
-    maxAge: 60 * 60 * 24 * 7, // One week
-    path: "/",
-  });
-
-  cookieStore.set("session_access_token", accessToken, {
-    httpOnly: true,
-    secure: false,
-    maxAge: 60 * 60, // 60 minutes
-    path: "/",
-  });
-
-  cookieStore.set("session_refresh_token", refreshToken, {
-    httpOnly: true,
-    secure: false,
-    maxAge: 60 * 60 * 24 * 7, // One week
-    path: "/",
-  });
-}
-
-export async function resetAuthCookies() {
-  const cookieStore = await cookies();
-  cookieStore.set("session_userid", "", { path: "/" });
-  cookieStore.set("session_access_token", "", { path: "/" });
-  cookieStore.set("session_refresh_token", "", { path: "/" });
-}
-//
-// Get data
-
-export async function getUserId() {
-  const cookieStore = await cookies();
-  const userId = cookieStore.get("session_userid")?.value;
-  return userId ? userId : null;
-}
-
-export async function getAccessToken() {
-  const cookieStore = await cookies();
-  const accessToken = cookieStore.get("session_access_token")?.value;
-  return accessToken ? accessToken : null;
-}
-
-// export async function getAccessToken() {
-//   let accessToken = cookies().get("session_access_token")?.value;
-//   return accessToken;
-// }
+export const serverApi = {
+  async get(path: string) {
+    if (!/^\/api\/(auth|properties|chat)\/([a-f0-9-]+\/)?$/i.test(path)) notFound();
+    const access = (await cookies()).get(ACCESS)?.value;
+    const result = await backend(path, {
+      headers: access ? { Authorization: "Bearer " + access } : {},
+    });
+    if ([401, 403, 404].includes(result.status)) notFound();
+    if (!result.ok) throw new Error("Could not load the requested page.");
+    return result.json();
+  },
+};
