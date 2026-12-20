@@ -20,12 +20,12 @@ const AddPropertyButton: React.FC<AddPropertyButtonProps> = ({ userId }) => {
     }
   };
   return (
-    <div
+    <button type="button"
       onClick={bnbYourHome}
       className="p-2 cursor-pointer text-sm font-semibold rounded-full hover:bg-gray-200"
     >
-      Djangobnb your home
-    </div>
+      List a home
+    </button>
   );
 };
 

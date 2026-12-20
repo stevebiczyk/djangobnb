@@ -1,1 +1,160 @@
 @import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), sans-serif;
+  --color-rose-50: #eaf5ef;
+  --color-rose-500: #167261;
+  --color-rose-600: #0c5d50;
+  --color-rose-700: #08473d;
+}
+
+:root {
+  --pine: #104f44;
+  --line: #dce3df;
+  --tint: #eff6f2;
+  --display: Georgia, "Times New Roman", serif;
+}
+body { font-family: var(--font-geist-sans), sans-serif; color: #172d29; accent-color: var(--pine); }
+button:enabled, select, summary { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid #167261; outline-offset: 3px; }
+.skip { position: fixed; z-index: 50; background: white; padding: 1rem; top: -6rem; }
+.skip:focus { top: 0; }
+.wrap { width: min(92%, 1440px); margin-inline: auto; }
+.mast { background: white; position: relative; z-index: 10; border-bottom: 1px solid #edf0ed; margin-bottom: 24px; }
+.mast .wrap { min-height: 80px; }
+.brand, .destinations, .destinations > *, .toolbar, .categories, .toolbar button,
+.toolbar label, .finder button { display: flex; align-items: center; }
+.brand { font-size: 1.42rem; font-weight: 750; letter-spacing: -.055em; color: var(--pine); gap: 8px; }
+.destinations { gap: clamp(20px, 2.5vw, 44px); font-weight: 550; font-size: .93rem; }
+.destinations > * { gap: 8px; color: #52605b; height: 80px; border-bottom: 3px solid transparent; padding-top: 3px; }
+.destinations > *:hover, .destinations [aria-current] { color: var(--pine); border-color: currentColor; }
+.account > button { gap: 10px; border: 1px solid var(--line); padding: 5px 6px 5px 14px; border-radius: 40px; }
+.account > button:hover, .account > button[aria-expanded=true] { box-shadow: 0 3px 10px #112f2520; }
+.account svg:first-child { width: 20px; }
+.account svg:last-child { width: 32px; height: 32px; border-radius: 50%; padding: 6px; color: white; background: var(--pine); }
+
+.stay-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 22px; }
+.scenery {
+  background: linear-gradient(95deg, #052c2bd9, #112e2830 68%, #0001),
+    url("/escape-lake.jpg") center 75% / cover #204b43;
+  border-radius: 26px; padding: clamp(30px,4vw,68px);
+  min-height: clamp(270px,22vw,356px); display: flex; flex-direction: column; justify-content: center;
+  gap: clamp(28px,3vw,50px);
+}
+.scenery h1 { color: white; font: clamp(48px,5vw,82px)/1.05 var(--display); letter-spacing: -.05em; }
+.finder {
+  display: grid; grid-template-columns: 1.45fr 1fr 1fr .9fr auto;
+  align-items: center; padding: 12px; background: white; border-radius: 22px;
+  box-shadow: 0 10px 32px #08241e30;
+}
+.finder label {
+  min-width: 0; padding-inline: clamp(12px,1.45vw,26px); font-size: .88rem; font-weight: 650;
+  display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 3px;
+}
+.finder label + label { border-left: 1px solid var(--line); }
+.finder svg { color: var(--pine); }
+.finder input {
+  grid-column: 2; min-width: 0; width: 100%; background: transparent; color: #42524d;
+  font-size: .91rem; font-weight: 400; min-height: 24px;
+}
+.finder input::placeholder { color: #60706a; }
+.finder button { background: var(--pine); color: white; border-radius: 14px; justify-content: center;
+  gap: 9px; font-weight: 600; padding: 19px 28px; }
+.finder button:hover { background: #083d35; }
+.finder button svg { color: inherit; }
+.toolbar { margin-top: 26px; gap: 12px; }
+.categories { gap: 8px; margin-right: auto; }
+.toolbar button, .toolbar label {
+  border: 1px solid var(--line); border-radius: 30px; padding: 0 17px;
+  line-height: 1.2; height: 44px; gap: 8px; font-size: .89rem; font-weight: 550; white-space: nowrap;
+}
+.toolbar button:hover, .toolbar label:hover { background: var(--tint); }
+.toolbar button[aria-pressed=true], .toolbar button[aria-expanded=true] { background: var(--pine); color: white; border-color: var(--pine); }
+.toolbar select { height: 40px; }
+.filters { background: var(--tint); border-radius: 18px; padding: 22px; margin-top: 18px; }
+.filters label { display: flex; gap: 6px; align-items: center; }
+.filters label:has(input[type=number]) { display: block; }
+.filters input[type=checkbox] { width: 18px; height: 18px; }
+
+.workspace h1, .detail h1 { font: clamp(36px, 4vw, 54px)/1.1 var(--display); letter-spacing: -.04em; }
+.workspace h1 { padding-block: 12px 22px; border-bottom: 1px solid var(--line); }
+.workspace article, .workspace fieldset { border-color: var(--line); border-radius: 18px; }
+.workspace h3 { letter-spacing: -.02em; }
+.workspace button:hover { text-decoration: underline; }
+.detail { max-width: 1220px; }
+.detail aside { scroll-margin-top: 18px; box-shadow: 0 8px 30px #12362e10; }
+.detail hr { border-color: var(--line); }
+
+@media(max-width:1240px) {
+  .stay-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .finder input { grid-column: 1/-1; }
+  .destinations { gap: 18px; }
+  .destinations svg { display: none; }
+}
+@media(max-width:1040px) {
+  .stay-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .destinations { display: none; }
+  .toolbar { flex-wrap: wrap; gap: 10px; }
+  .categories { width: 100%; overflow-x: auto; padding: 5px 4px; scrollbar-width: thin; }
+  .scenery { padding: 28px 20px 20px; gap: 24px; background-position: center, center 65%; }
+  .finder { grid-template-columns: 1fr 1fr; gap: 0; border-radius: 16px; padding: 8px; }
+  .finder label { padding: 9px 12px; }
+  .finder label:first-child { grid-column: 1/-1; border-bottom: 1px solid var(--line); }
+  .finder label:nth-child(even) { border-left: none; }
+  .finder label:nth-child(4) { border-top: 1px solid var(--line); }
+  .finder button { padding: 14px; border-radius: 12px; }
+}
+@media(max-width:639px) {
+  .stay-grid { grid-template-columns: minmax(0,1fr); gap: 18px; }
+  .mast .wrap { min-height: 66px; }
+  .mast { margin-bottom: 14px; }
+  .brand { font-size: 18px; gap: 4px; }
+  .brand svg { width: 30px; }
+  .account > button { gap: 5px; padding: 5px 5px 5px 9px; }
+  .scenery { border-radius: 20px; padding: 26px 12px 12px; gap: 20px; background-image: linear-gradient(130deg,#052c2bea,#052c2b22), url('/escape-lake.jpg'); }
+  .scenery h1 { font-size: clamp(36px,10vw,46px); max-width: 6.5em; margin-left: 8px; }
+  .finder label { font-size: .82rem; padding: 8px; gap: 4px; }
+  .finder input { font-size: 16px; text-align: left; }
+  .finder input[type=date] { font-size: 14px; }
+  .toolbar { margin-top: 12px; }
+  .toolbar button, .toolbar label { padding-inline: 13px; font-size: .84rem; }
+  .toolbar label { margin-left: auto; }
+}
+@media(max-width:359px) {
+  .brand svg, .account svg:first-child, .finder label svg { display:none; }
+  .account > button { padding: 4px; }
+  .finder input[type=date] { font-size: 12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+  .stay-grid img:hover { scale: 1; }
+}
+
+/* Comfortable touch targets and visible keyboard focus on compact layouts. */
+body:has(dialog[open]) { overflow: hidden; }
+.account > button, .stay-grid button[aria-label="Save home"] { min-width: 44px; }
+.account > button, .brand, .mast button, dialog button, .workspace button,
+.detail button:not([data-date]), .filters label, .stay-grid button { min-height: 44px; }
+.detail button[data-date]:focus-visible { outline-offset: -3px; box-shadow: inset 0 0 0 2px white; }
+.finder label { cursor: text; }
+@media (max-width: 640px) {
+  .finder input { min-height: 32px; }
+  .finder label { min-height: 62px; }
+  .categories { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 2px; }
+  .categories button {
+    flex-direction: column; justify-content: flex-start; gap: 5px;
+    border: none; padding: 9px 1px; height: auto; border-radius: 12px;
+    white-space: normal; font-size: .75rem; overflow-wrap: anywhere;
+  }
+  .categories svg { flex-shrink: 0; }
+  .toolbar { gap: 4px; }
+  .toolbar > button, .toolbar > label { padding-inline: 11px; }
+  .filters label:has(input[type=number]) { width: 100%; }
+  .workspace input, .workspace select, .filters input { font-size: 16px; }
+  .workspace, .detail { overflow-wrap: anywhere; }
+}
+@media (forced-colors: active) {
+  button[aria-pressed=true], .destinations [aria-current] { border: 2px solid Highlight; }
+  .scenery h1 { background: Canvas; color: CanvasText; }
+}

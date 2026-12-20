@@ -1,57 +1,26 @@
 import Link from "next/link";
-import Image from "next/image";
-import SearchFilters from "./SearchFilter";
 import UserNav from "./UserNav";
+import Destinations from "./Destinations";
 import { getUserId } from "@/app/lib/actions";
 import AddPropertyButton from "./AddPropertyButton";
 
-const NavBar = async () => {
+export default async function NavBar() {
   const userId = await getUserId();
-  return (
-    <nav className="w-full fixed top-0 left-0 py-6 border-b bg-white z-10">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="flex items-center justify-between">
-          <Link href="/">
-            <Image
-              src="/djangobnb.png"
-              alt="DjangoBnB Logo"
-              width={180}
-              height={40}
-            />
-          </Link>
-          <div className="flex space-x-6">
-            <SearchFilters />
-          </div>
-          <div className="flex items-center space-x-6">
-            <AddPropertyButton userId={userId} />
-            <UserNav userId={userId} />
-          </div>
-        </div>
+  return <nav className="mast">
+    <div className="wrap flex items-center justify-between gap-2">
+      <Link href="/" className="brand">
+        <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true" fill="none"
+          stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 29 17 6l16 27H7L23 13l14 21M17 33v-8h6v8"/>
+          <circle cx="31" cy="8" r="4" fill="#db8644" stroke="none"/>
+        </svg>
+        Django BnB
+      </Link>
+      <Destinations signedIn={!!userId} />
+      <div className="flex items-center gap-1 sm:gap-4">
+        <AddPropertyButton userId={userId} />
+        <UserNav userId={userId} />
       </div>
-    </nav>
-  );
-  //     <nav className="bg-white shadow">
-  //       <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-  //         <div className="relative flex items-center justify-between h-16">
-  //           <div className="absolute inset-y-0 left-0 flex items-center sm:hidden">
-  //             {/* Mobile menu button*/}
-  //           </div>
-  //           <div className="flex-1 flex items-center justify-center sm:items-stretch sm:justify-start">
-  //             <div className="flex-shrink-0">
-  //               <a href="/" className="text-xl font-bold text-gray-900">DjangoBNB</a>
-  //             </div>
-  //             <div className="hidden sm:block sm:ml-6">
-  //               <div className="flex space-x-4">
-  //                 <a href="/" className="text-gray-900 hover:bg-gray-200 px-3 py-2 rounded-md text-sm font-medium">Home</a>
-  //                 <a href="/listings" className="text-gray-900 hover:bg-gray-200 px-3 py-2 rounded-md text-sm font-medium">Listings</a>
-  //                 <a href="/about" className="text-gray-900 hover:bg-gray-200 px-3 py-2 rounded-md text-sm font-medium">About</a>
-  //               </div>
-  //             </div>
-  //           </div>
-  //         </div>
-  //       </div>
-  //     </nav>
-  //   );
-};
-
-export default NavBar;
+    </div>
+  </nav>;
+}

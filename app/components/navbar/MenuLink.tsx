@@ -7,12 +7,12 @@ interface MenuLinkProps {
 
 const MenuLink: React.FC<MenuLinkProps> = ({ label, onClick }) => {
   return (
-    <div
+    <button type="button"
       onClick={onClick}
-      className="px-5 py-4 cursor-pointer hover:bg-gray-100 transition"
+      className="text-left px-5 py-4 cursor-pointer hover:bg-gray-100 transition"
     >
       {label}
-    </div>
+    </button>
   );
 };
 export default MenuLink;

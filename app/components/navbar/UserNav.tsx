@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import MenuLink from "./MenuLink";
 import useLoginModal from "@/app/hooks/useLoginModal";
 import useSignupModal from "@/app/hooks/useSignupModal";
@@ -17,9 +17,24 @@ const UserNav: React.FC<UserNavProps> = ({ userId }) => {
   const signupModal = useSignupModal();
   const [isOpen, setIsOpen] = useState(false);
 
+  const panel = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    function dismiss(e: PointerEvent) {
+      if (!panel.current?.contains(e.target as Node)) setIsOpen(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [isOpen]);
+
   return (
-    <div className="p-2 relative inline-block border rounded-full">
-      <button onClick={() => setIsOpen(!isOpen)} className="flex items-center">
+    <div ref={panel} className="account relative"
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setIsOpen(false); }}
+      onKeyDown={e => {
+        if (e.key === "Escape") { setIsOpen(false); trigger.current?.focus(); }
+      }}>
+      <button ref={trigger} aria-label="Account menu" aria-controls={isOpen ? "account-options" : undefined} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="flex items-center">
         <svg
           fill="none"
           viewBox="0 0 24 24"
@@ -50,7 +65,7 @@ const UserNav: React.FC<UserNavProps> = ({ userId }) => {
       </button>
 
       {isOpen && (
-        <div className="w-[220px] absolute top-[60px] right-0 bg-white border rounded-xl shadow-md flex flex-col cursor-pointer">
+        <div id="account-options" className="w-[220px] absolute top-[48px] border-gray-200 py-2 right-0 bg-white border rounded-xl shadow-md flex flex-col cursor-pointer">
           {userId ? (
             <>
               <MenuLink
@@ -74,6 +89,10 @@ const UserNav: React.FC<UserNavProps> = ({ userId }) => {
                   router.push("/myreservations");
                 }}
               />
+              <MenuLink label="Inbox" onClick={() => {
+                setIsOpen(false);
+                router.push("/inbox");
+              }} />
               <LogoutButton />
             </>
           ) : (
@@ -81,7 +100,7 @@ const UserNav: React.FC<UserNavProps> = ({ userId }) => {
               <MenuLink
                 label="Log In"
                 onClick={() => {
-                  // console.log("Button Clicked");
+                  trigger.current?.focus();
                   setIsOpen(false);
                   loginModal.openModal();
                 }}
@@ -89,6 +108,7 @@ const UserNav: React.FC<UserNavProps> = ({ userId }) => {
               <MenuLink
                 label="Sign Up"
                 onClick={() => {
+                  trigger.current?.focus();
                   setIsOpen(false);
                   signupModal.openModal();
                 }}
