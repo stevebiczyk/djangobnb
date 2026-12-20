@@ -17,6 +17,7 @@ const SelectCountry: React.FC<SelectCountryProps> = ({ value, onChange }) => {
   return (
     <>
       <Select
+        aria-label="Country"
         isClearable
         placeholder="Select a country"
         options={useCountries().getAll()}

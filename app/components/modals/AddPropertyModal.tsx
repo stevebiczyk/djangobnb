@@ -8,10 +8,10 @@ import Categories from "../addproperty/Categories";
 import CustomButton from "../forms/CustomButton";
 import SelectCountry, { SelectCountryValue } from "../forms/SelectCountry";
 import apiService from "@/app/services/apiService";
-import { useRouter } from "next/navigation";
+
 
 const AddPropertyModal = () => {
-  const router = useRouter();
+
 
   //
   // States
@@ -44,14 +44,14 @@ const AddPropertyModal = () => {
     }
   };
 
-  const submitForm = async () => {
-    console.log("Submit Form");
+  const submitForm = async (draft = false) => {
+
 
     if (
       dataCategory &&
-      dataTitle &&
+      dataTitle.trim() &&
       dataDescription &&
-      dataPrice &&
+      dataPrice && dataBedrooms && dataBathrooms && dataGuests &&
       dataCountry &&
       dataImage
     ) {
@@ -68,28 +68,18 @@ const AddPropertyModal = () => {
       formData.append("country", label ?? "");
       formData.append("country_code", value ?? "");
       formData.append("image", dataImage);
+      if (draft) formData.append("draft", "true");
 
-      // const response = await apiService.postWithoutToken(
-      const response = await apiService.post(
-        "/api/properties/create/",
-        formData
-      );
-
-      if (response.success) {
-        console.log("Property added successfully");
-        router.push("/");
-
+      try {
+        await apiService.post("/api/properties/create/", formData);
         addPropertyModal.closeModal();
-      } else {
-        console.log("Failed to add property");
+        window.location.assign(draft ? "/myproperties" : "/");
 
-        const tmpErrors: string[] = Object.values(response).map(
-          (error: any) => {
-            return error;
-          }
-        );
-        setErrors(tmpErrors);
+      } catch (reason) {
+        setErrors([reason instanceof Error ? reason.message : "Could not add property."]);
       }
+    } else {
+      setErrors(["Choose a category and country, complete the listing details and add a cover photo."]);
     }
   };
 
@@ -113,8 +103,8 @@ const AddPropertyModal = () => {
 
           <div className="pt-3 pb-6 space-y-4">
             <div className="flex flex-col space-y-2">
-              <label>Title</label>
-              <input
+              <label htmlFor="listing-Title">Title</label>
+              <input id="listing-Title"
                 type="text"
                 value={dataTitle}
                 onChange={(e) => setDataTitle(e.target.value)}
@@ -123,8 +113,8 @@ const AddPropertyModal = () => {
             </div>
 
             <div className="flex flex-col space-y-2">
-              <label>Description</label>
-              <textarea
+              <label htmlFor="listing-Description">Description</label>
+              <textarea id="listing-Description"
                 value={dataDescription}
                 onChange={(e) => setDataDescription(e.target.value)}
                 className="w-full h-[200px] p-4 border border-gray-600 rounded-xl"
@@ -145,8 +135,8 @@ const AddPropertyModal = () => {
 
           <div className="pt-3 pb-6 space-y-4">
             <div className="flex flex-col space-y-2">
-              <label>Price per night</label>
-              <input
+              <label htmlFor="listing-Price-per-night">Price per night</label>
+              <input id="listing-Price-per-night"
                 type="number"
                 value={dataPrice}
                 onChange={(e) => setDataPrice(e.target.value)}
@@ -155,8 +145,8 @@ const AddPropertyModal = () => {
             </div>
 
             <div className="flex flex-col space-y-2">
-              <label>Number of guests</label>
-              <input
+              <label htmlFor="listing-Number-of-guests">Number of guests</label>
+              <input id="listing-Number-of-guests"
                 type="number"
                 value={dataGuests}
                 onChange={(e) => setDataGuests(e.target.value)}
@@ -165,8 +155,8 @@ const AddPropertyModal = () => {
             </div>
 
             <div className="flex flex-col space-y-2">
-              <label>Number of bedrooms</label>
-              <input
+              <label htmlFor="listing-Number-of-bedrooms">Number of bedrooms</label>
+              <input id="listing-Number-of-bedrooms"
                 type="number"
                 value={dataBedrooms}
                 onChange={(e) => setDataBedrooms(e.target.value)}
@@ -175,8 +165,8 @@ const AddPropertyModal = () => {
             </div>
 
             <div className="flex flex-col space-y-2">
-              <label>Number of bathrooms</label>
-              <input
+              <label htmlFor="listing-Number-of-bathrooms">Number of bathrooms</label>
+              <input id="listing-Number-of-bathrooms"
                 type="number"
                 value={dataBathrooms}
                 onChange={(e) => setDataBathrooms(e.target.value)}
@@ -216,7 +206,7 @@ const AddPropertyModal = () => {
 
           <div className="pt-3 pb-6 space-y-4">
             <div className="py-4 px-6 bg-gray-600 text-white rounded-xl">
-              <input type="file" accept="image/*" onChange={setImage} />
+              <input aria-label="Cover photo" className="max-w-full" type="file" accept="image/*" onChange={setImage} />
             </div>
             {dataImage && (
               <div className="w-[200px] h-[150px] relative">
@@ -246,7 +236,8 @@ const AddPropertyModal = () => {
             className="mb-2 bg-black hover:bg-gray-800"
             onClick={() => setCurrentStep(4)}
           />
-          <CustomButton label="Submit" onClick={submitForm} />
+          <CustomButton label="Save draft" className="mb-2 bg-black" onClick={() => submitForm(true)} />
+          <CustomButton label="Publish listing" onClick={() => submitForm()} />
         </>
       )}
     </>
