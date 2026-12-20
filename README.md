@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Django BnB · Web application
 
-## Getting Started
+A Next.js rental marketplace demo backed by the [Django REST and Channels service](https://github.com/stevebiczyk/djangobnb_backend). Browse 20 example homes, compare prices, save favorites, message a host, book a stay or manage a listing. Demo reservations do not collect payment.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Start the [API and demo catalogue](https://github.com/stevebiczyk/djangobnb_backend#start-a-new-demo) first. From this checkout use Node 26.15.1 and npm 11.14.1 with PowerShell 7. The build needs access to Google Fonts. Use the same API hostname when building and serving.
+
+```powershell
+$env:NEXT_PUBLIC_API_HOST = "http://127.0.0.1:8000"
+$env:WEB_ORIGIN = "http://127.0.0.1:3000"
+$env:BNB_ALLOW_HTTP = "1"
+npm ci
+npm run lint
+npm run build
+npm run typecheck
+npm run start -- --hostname 127.0.0.1 --port 3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit [the local site](http://127.0.0.1:3000). Use `npm run dev -- --hostname 127.0.0.1` instead of the build and start commands while editing. The HTTP override is strictly for loopback testing. Both services need the same hostname for session cookies and chat.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Try the guest and host journeys
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Search for Newquay. Select Driftwood Deck, four guests and two available nights. The seeded nightly price of $120 plus the 10% service fee gives a $264 total. Sign in as `guest1@demo.example.test` using the password supplied at initial seeding.
+2. Save a home, contact the host and confirm a demo stay. Check the reference in My trips. In a separate browser profile sign in as `host1@demo.example.test` and check Hosting and Inbox. Cancel before the local check-in day and verify that the dates reopen.
+3. Create a draft under List a home. Add photos and amenities, publish it, block or release dates and archive it when finished. Independently added listings survive fixture imports.
+4. The optional example data includes past stays for review testing. Only completed bookings qualify. A host can report a review for moderation.
 
-## Learn More
+## Design and accessibility
 
-To learn more about Next.js, take a look at the following resources:
+Search, price, amenities, dates and guest count travel in the URL. The API calculates the final quote and enforces availability. The same-origin proxy keeps access and refresh tokens in HTTP-only cookies. Desktop navigation and the compact account menu reach the same guest and host tools.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Use Tab to reach the calendar, horizontal arrows for days and vertical arrows for weeks. Enter selects a date. The calendar skips unavailable dates. A live status announces the total and the booking button references the visible price. Escape closes the account dialog and restores focus.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+On 20 December 2026, testing on Windows with Chrome and Narrator verified the property name, save toggle, checkout state, two-night total and login dialog. The checkout label had previously changed back to check-in. A separate regression test checks focus, the selected label and the quote. Chrome touch emulation, forced colors and automated axe scans supplement the desktop listening test. Physical iOS and Android devices, NVDA and independent usability trials remain open. These checks do not certify WCAG conformance.
 
-## Deploy on Vercel
+The lake background uses Unsplash image 1470770841072-f978cf4d019e. See the [photo credits](https://github.com/stevebiczyk/djangobnb_backend/blob/main/property/demo/CREDITS.md) for the illustrative catalogue.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Verification
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+CI runs the locked build, lint and type checks. Browser tests write demo data. Use the [single-property baseline](https://github.com/stevebiczyk/djangobnb_backend/blob/main/BASELINE.md) for account and recovery checks or the [isolated HTTPS rehearsal](https://github.com/stevebiczyk/djangobnb_backend/blob/main/release/README.md) for the complete system. Use fresh data for repeatable journeys.
+
+| Suite | Coverage |
+| --- | --- |
+| baseline.spec.cjs | Authentication, account recovery, permissions and basic reservations |
+| catalogue.spec.cjs | Image loading, search and publishing a 21st listing |
+| journeys.spec.cjs | Guest booking, host editing, cancellation, filters and responsive layouts |
+| feedback.spec.cjs | Chat reconnection, completed stays, reports and moderation |
+| accessibility.spec.cjs | Keyboard, focus, accessible descriptions, reflow and axe checks |
+| recovery.spec.cjs | Restored service and data checks |
+
+Public hosting and payments require separate release work. Use the release runbook before deploying.
