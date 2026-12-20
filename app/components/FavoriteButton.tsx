@@ -1,51 +1,39 @@
 "use client";
 
+import { useState } from "react";
+import useLoginModal from "@/app/hooks/useLoginModal";
 import apiService from "../services/apiService";
 
-interface FavoriteButtonProps {
+export default function FavoriteButton({ propertyId, is_favorite, markFavorite }: {
   propertyId: string;
   is_favorite: boolean;
-  markFavorite: (is_favorite: boolean) => void;
-}
-
-const FavoriteButton: React.FC<FavoriteButtonProps> = ({
-  propertyId,
-  is_favorite,
-  markFavorite,
-}) => {
-  const toggleFavorite = async (e: React.MouseEvent<HTMLDivElement>) => {
-    e.stopPropagation();
-
-    const response = await apiService.post(
-      `/api/properties/${propertyId}/toggle_favorite/`,
-      {}
-    );
-
-    markFavorite(response.is_favorite);
-  };
-
+  markFavorite: (value: boolean) => void;
+}) {
+  const login = useLoginModal();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
   return (
-    <div
-      onClick={toggleFavorite}
-      className={`absolute top-2 right-2 ${
-        is_favorite ? "text-red-400" : "text-white"
-      } hover:text-red-400`}
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        strokeWidth={1.5}
-        stroke="currentColor"
-        className="w-6 h-6"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"
-        />
+    <button type="button" aria-pressed={is_favorite} aria-label="Save home" aria-describedby={"stay-" + propertyId}
+      className="absolute top-3 right-3 transition hover:scale-110 aria-pressed:text-red-600 rounded-full bg-white p-3 shadow" disabled={pending}
+      onClick={async event => {
+        event.stopPropagation();
+        setPending(true);
+        setError(false);
+        try {
+          const saved = await apiService.post(`/api/properties/${propertyId}/toggle_favorite/`, {});
+          markFavorite(saved.is_favorite);
+        } catch (reason) {
+          if (reason instanceof Error && reason.message.includes("log in")) login.openModal();
+          else setError(true);
+        } finally {
+          setPending(false);
+        }
+      }}>
+      <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true"
+        fill={is_favorite ? "#e11d48" : "none"} stroke="currentColor" strokeWidth={1.5}>
+        <path d="M12 21C6 17 2 13 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 5-4 9-10 13Z" />
       </svg>
-    </div>
+      {error && <span role="alert">Try again</span>}
+    </button>
   );
-};
-export default FavoriteButton;
+}

@@ -1,165 +1,149 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Range } from "react-date-range";
-import apiService from "@/app/services/apiService";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import Calendar, { emptyDates, type Dates } from "../forms/Calendar";
+import api, { ApiError } from "@/app/services/apiService";
 import useLoginModal from "@/app/hooks/useLoginModal";
-import { differenceInDays, eachDayOfInterval, format } from "date-fns";
-import DateSelector from "../forms/Calendar";
+import { money, type Trip } from "@/app/lib/booking";
 
-const initialdateRange: Range = {
-  startDate: new Date(),
-  endDate: new Date(),
-  key: "selection",
+type Home = {
+  id: string; landlord: { id: string }; guests: number;
+  price: string; currency: string; today: string; timezone: string;
 };
-
-export type Property = {
-  id: string;
-  guests: number;
-  price: number;
+type Quote = {
+  nightly_rate: string; currency: string; number_of_nights: number;
+  fee: string; total_price: string; quote: string; request_id: string;
 };
+type Block = Dates & { id: string };
 
-interface ReservationSidebarProps {
-  userId: string | null;
-  property: Property;
-}
-
-const ReservationSidebar: React.FC<ReservationSidebarProps> = ({
-  property,
-  userId,
-}) => {
-  const loginModal = useLoginModal();
-
-  const [fee, setFee] = useState<number>(0);
-  const [nights, setNights] = useState<number>(1);
-  const [totalPrice, setTotalPrice] = useState<number>(0);
-  const [dateRange, setDateRange] = useState<Range>(initialdateRange);
-  const [minDate, setMinDate] = useState<Date>(new Date());
-  const [bookedDates, setBookedDates] = useState<Date[]>([]);
-  const [guests, setGuests] = useState<string>("1");
-  const guestsRange = Array.from({ length: property.guests }, (_, i) =>
-    (i + 1).toString()
-  );
-
-  const createBooking = async () => {
-    if (!userId) {
-      loginModal.openModal();
-      return;
-    }
-
-    if (dateRange.startDate && dateRange.endDate) {
-      const formData = new FormData();
-      formData.append("guests", guests);
-      formData.append("start_date", format(dateRange.startDate, "yyyy-MM-dd"));
-      formData.append("end_date", format(dateRange.endDate, "yyyy-MM-dd"));
-      formData.append("number_of_nights", nights.toString());
-      formData.append("total_price", totalPrice.toString());
-
-      const response = await apiService.post(
-        `/api/properties/${property.id}/booking/`,
-        formData
-      );
-      if (response.success) {
-        alert("Booking created successfully!");
-      } else {
-        alert("Failed to create booking. Please try again.");
-      }
-    }
-  };
-
-  const _setDateRange = (selection: any) => {
-    const newStartDate = new Date(selection.startDate);
-    const newEndDate = new Date(selection.endDate);
-
-    if (newEndDate <= newStartDate) {
-      newEndDate.setDate(newStartDate.getDate() + 1);
-    }
-
-    setDateRange({
-      startDate: newStartDate,
-      endDate: newEndDate,
-      key: "selection",
-    });
-  };
-
-  const getReservations = async () => {
-    const reservations = await apiService.get(
-      `/api/properties/${property.id}/reservations/`
-    );
-
-    let dates: Date[] = [];
-    reservations.forEach((booking: any) => {
-      const range = eachDayOfInterval({
-        start: new Date(booking.start_date),
-        end: new Date(booking.end_date),
-      });
-      dates = [...dates, ...range];
-    });
-    setBookedDates(bookedDates);
-  };
+export default function ReservationSidebar({ property, userId, initial, party }: { property: Home; initial?: Dates; party:number; userId: string | null }) {
+  const login = useLoginModal();
+  const owner = property.landlord.id === userId;
+  const base = "/api/properties/" + property.id + "/";
+  const [dates, setDates] = useState(initial ?? emptyDates);
+  const [guests, setGuests] = useState(party);
+  const [occupied, setOccupied] = useState<Dates[] | null>(null);
+  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [receipt, setReceipt] = useState<Trip | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [revision, refresh] = useState(0);
 
   useEffect(() => {
-    getReservations();
-    if (dateRange.startDate && dateRange.endDate) {
-      const dayCount = differenceInDays(dateRange.endDate, dateRange.startDate);
-      if (dayCount && property.price) {
-        const calculatedFee = dayCount * property.price * 0.1; // 10% fee
-        setFee(calculatedFee);
-        setTotalPrice(dayCount * property.price + calculatedFee);
-        setNights(dayCount);
-      } else {
-        const calculatedFee = property.price * 0.1; // 10% fee
-        setFee(calculatedFee);
-        setTotalPrice(property.price + calculatedFee);
-        setNights(1);
-      }
-    }
-  }, [dateRange]);
+    let active = true;
+    Promise.all([api.get(base + "reservations/"), owner ? api.get(base + "blocks/") : []])
+      .then(([ranges, list]) => {
+        if (active) { setOccupied(ranges); setBlocks(list); }
+      }).catch(() => { if (active) setError("Could not load availability."); });
+    return () => { active = false; };
+  }, [base, owner, revision]);
 
+  useEffect(() => {
+    if (owner || !dates.end_date || !occupied) return;
+    let active = true;
+    api.post(base + "quote/", { ...dates, guests }).then(data => {
+      if (active) setQuote({ ...data, request_id: crypto.randomUUID() });
+    }).catch(reason => {
+      if (!active) return;
+      setError(reason.message);
+      if (reason instanceof ApiError && reason.status === 409) {
+        setDates(emptyDates);
+        setOccupied(null);
+        refresh(r => r + 1);
+      }
+    });
+    return () => { active = false; };
+  }, [base, owner, dates, guests, occupied]);
+
+  function choose(next: Dates) {
+    setError("");
+    setDates(next);
+    setQuote(null);
+  }
+
+  function reload() {
+    setOccupied(null);
+    setQuote(null);
+    refresh(r => r + 1);
+  }
+
+  async function submit(release?: string) {
+    if (!userId) return login.openModal();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (owner) {
+        if (release) await api.post(base + "blocks/" + release + "/release/", {});
+        else await api.post(base + "blocks/", dates);
+      } else if (quote) {
+        const data = await api.post(base + "booking/", {
+          ...dates, guests, quote: quote.quote, request_id: quote.request_id,
+        });
+        setReceipt(data.reservation);
+      }
+      choose(emptyDates);
+      reload();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Please try again.");
+      if (reason instanceof ApiError && reason.status === 409) {
+        if (owner) setDates(emptyDates);
+        reload();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const rate = quote?.nightly_rate ?? property.price;
+  const currency = quote?.currency ?? property.currency;
   return (
-    <aside className="mt-6 p-6 col-span-2 rounded-xl border border-gray-300 shadow-xl">
-      <h2 className="mb-5 text-2xl">${property.price} per night</h2>
-      <DateSelector
-        value={dateRange}
-        bookedDates={bookedDates}
-        onChange={(ranges) => setDateRange(ranges.selection)}
-      />
-      <div className="mb-6 p-3 border border-gray-400 rounded-xl">
-        <label className="mb-2 block font-bold text-xs">Guests</label>
-        <select
-          value={guests}
-          onChange={(e) => setGuests(e.target.value)}
-          className="w-full -ml-1 text-xm"
-        >
-          {guestsRange.map((number) => (
-            <option key={number} value={number}>
-              {number}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div
-        className="w-full mb-6 py-6 text-center text-white bg-red-400 hover:bg-red-700 rounded-xl"
-        onClick={createBooking}
-      >
-        Book
-      </div>
-      <div className="mb-4 flex justify-between align-center">
-        <p>
-          ${property.price} * {nights} nights
-        </p>
-        <p>${property.price * nights}</p>
-      </div>
-      <div className="mb-4 flex justify-between align-center">
-        <p>DjangoBnB Fee</p>
-        <p>${fee}</p>
-      </div>
-      <hr />
-      <div className="mt-4 flex justify-between align-center font-bold">
-        <p>Total</p>
-        <p>${totalPrice}</p>
-      </div>
+    <aside id="availability" tabIndex={-1} className="lg:col-span-2 self-start rounded-2xl border border-gray-200 p-4 sm:p-6 shadow-lg">
+      {receipt ? <div role="status" className="space-y-3">
+        <h2 className="text-xl font-bold">Booking confirmed</h2>
+        <p>{receipt.start_date} – {receipt.end_date} · Guests {receipt.guests}</p>
+        <p>{money(receipt.total_price!, receipt.currency)} · No payment taken</p>
+        <p className="text-xs break-all">Reference {receipt.id}</p>
+        <Link className="block font-bold underline" href="/myreservations">View my trips</Link>
+        <button className="underline" onClick={() => setReceipt(null)}>Choose another stay</button>
+      </div> : <>
+        <h2 className="text-xl font-semibold">{owner ? "Manage availability" :
+          <>{money(rate, currency)} <span className="font-normal text-sm">per night</span></>}</h2>
+        {error && <p role="alert" className="text-rose-800 mt-3">{error}{" "}
+          {!occupied && <button onClick={() => { setError(""); reload(); }} className="underline">Retry</button>}
+        </p>}
+        {!occupied ? !error && <p>Loading availability…</p> :
+        <fieldset disabled={busy} className="min-w-0">
+          <Calendar today={property.today} occupied={occupied} value={dates} onChange={choose} />
+          {!owner && <label className="flex justify-between items-center border border-gray-300 rounded-xl p-3">
+            Guests
+            <select className="min-h-11 min-w-16 px-3 rounded-lg bg-gray-50" value={guests} onChange={e => { choose(dates); setGuests(Number(e.target.value)); }}>
+              {Array.from({ length: property.guests }, (_, i) => <option key={i}>{i + 1}</option>)}
+            </select>
+          </label>}
+          <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{quote
+            ? `Total ${money(quote.total_price, currency)} ${currency} for ${quote.number_of_nights} ${quote.number_of_nights === 1 ? "night" : "nights"}, including fees.`
+            : ""}</div>
+          <div>
+            {!owner && dates.end_date && !quote && !error && <p className="my-3">Calculating total…</p>}
+            {quote && <div className="my-4 space-y-2">
+            <p>{quote.number_of_nights} nights × {money(rate, currency)}</p>
+            <p className="flex justify-between">Service fee (10%) <span>{money(quote.fee, currency)}</span></p>
+            <p id="booking-total" className="flex justify-between border-t pt-3 font-bold">Total ({currency}) <span>{money(quote.total_price, currency)}</span></p>
+          </div>}</div>
+          <button className="w-full bg-rose-600 text-white rounded-xl py-3 my-3 font-semibold disabled:bg-gray-400"
+            aria-describedby={quote ? "booking-total" : undefined}
+            disabled={owner ? !dates.end_date : !quote} onClick={() => submit()}>
+            {busy ? "Saving…" : owner ? "Block dates" : !userId ? "Log in to book" : "Confirm booking"}
+          </button>
+          {owner ? blocks.map(block => <div key={block.id} className="flex justify-between text-sm py-2">
+            {block.start_date} – {block.end_date}
+            <button className="underline" onClick={() => submit(block.id)}>Release</button>
+          </div>) : <p className="text-sm text-gray-600">Demo stay · No payment taken. Cancel before check-in day in {property.timezone}.</p>}
+        </fieldset>}
+      </>}
     </aside>
   );
-};
-export default ReservationSidebar;
+}

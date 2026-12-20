@@ -1,174 +1,79 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { WriteReview } from "@/app/components/properties/Reviews";
 import Image from "next/image";
 import Link from "next/link";
-import apiService from "../services/apiService";
+import { useEffect, useState } from "react";
+import api from "@/app/services/apiService";
+import { money, type Trip } from "@/app/lib/booking";
 
-type Reservation = {
-  id: string;
-  start_date: string;
-  end_date: string;
-  number_of_nights?: number;
-  total_price?: number;
-  property?: {
-    id: string;
-    title: string;
-    image_url?: string;
-    price?: number;
-  };
-};
+const groups = ["upcoming", "current", "past", "cancelled", "review"] as const;
 
-export default function MyReservationsPage() {
-  const [reservations, setReservations] = useState<Reservation[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+export default function Trips() {
+  const [trips, setTrips] = useState<Trip[] | null>(null);
+  const [confirm, setConfirm] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    (async () => {
-      try {
-        const res = await apiService.get("/api/properties/reservations/mine/");
-        // backend returns a plain array; fall back to .data if needed
-        const list: Reservation[] = Array.isArray(res) ? res : res?.data ?? [];
-        setReservations(list);
-      } catch (e: any) {
-        setError(e?.message ?? "Failed to load reservations");
-      }
-    })();
+    let active = true;
+    api.get("/api/properties/reservations/mine/")
+      .then(data => { if (active) setTrips(data); })
+      .catch(reason => { if (active) setError(reason.message); });
+    return () => { active = false; };
   }, []);
 
-  if (error) {
-    return (
-      <main className="max-w-[1500px] mx-auto px-6 pb-6">
-        <h1 className="my-6 mb-6 text-2xl">My reservations</h1>
-        <p className="text-red-600">{error}</p>
-      </main>
-    );
+  async function cancel(id: string) {
+    setPending(true);
+    setError("");
+    setNotice("");
+    try {
+      const data = await api.post("/api/properties/reservations/" + id + "/cancel/", {});
+      setTrips(rows => rows && rows.map(row => row.id === id ? data.reservation : row));
+      setConfirm("");
+      setNotice("Booking cancelled. You can find it in your cancelled trips.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Please try again.");
+    } finally {
+      setPending(false);
+    }
   }
 
-  if (!reservations) {
-    return (
-      <main className="max-w-[1500px] mx-auto px-6 pb-6">
-        <h1 className="my-6 mb-6 text-2xl">My reservations</h1>
-        <p>Loading…</p>
-      </main>
-    );
-  }
-
-  return (
-    <main className="max-w-[1500px] mx-auto px-6 pb-6">
-      <h1 className="my-6 mb-6 text-2xl">My reservations</h1>
-
-      {reservations.length === 0 ? (
-        <p>No reservations yet.</p>
-      ) : (
-        <div className="space-y-4">
-          {reservations.map((r) => (
-            <div
-              key={r.id}
-              className="p-5 grid grid-cols-1 md:grid-cols-4 gap-4 shadow-md border border-gray-300 rounded-xl"
-            >
-              <div className="col-span-1">
-                <div className="relative overflow-hidden aspect-square rounded-xl">
-                  <Image
-                    src={r.property?.image_url || "/beach_1.jpg"}
-                    fill
-                    className="hover:scale-110 object-cover transition h-full w-full"
-                    alt={r.property?.title || "Property image"}
-                  />
-                </div>
-              </div>
-
-              <div className="col-span-1 md:col-span-3 space-y-2">
-                <h2 className="mb-4 text-lg">
-                  {r.property?.title ?? "Property"}
-                </h2>
-
-                <p className="mb-2">
-                  Check In Date: <strong>{r.start_date}</strong>
-                </p>
-                <p className="mb-2">
-                  Check Out Date: <strong>{r.end_date}</strong>
-                </p>
-                {r.number_of_nights != null && (
-                  <p className="mb-2">
-                    Number of Nights: <strong>{r.number_of_nights}</strong>
-                  </p>
-                )}
-                {r.total_price != null && (
-                  <p className="mb-2">
-                    Total Price: <strong>£{r.total_price}</strong>
-                  </p>
-                )}
-
-                {r.property?.id && (
-                  <Link
-                    href={`/properties/${r.property.id}`}
-                    className="mt-6 inline-block cursor-pointer py-3 px-5 bg-red-400 text-white rounded-xl"
-                  >
-                    Go to property
-                  </Link>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </main>
-  );
+  return <main className="workspace mx-auto max-w-4xl px-6 pb-12">
+    <h1 className="text-3xl font-bold mb-3">My trips</h1>
+    <p role="status">{notice}</p>
+    {error && <p role="alert" className="text-rose-800">{error}</p>}
+    {!trips && !error && <p>Loading trips…</p>}
+    {trips?.length === 0 && <Link className="underline" href="/">Find your first stay</Link>}
+    {groups.map(group => {
+      const rows = trips?.filter(t => t.status === group).sort((a, b) =>
+        (group === "upcoming" ? 1 : -1) * a.start_date.localeCompare(b.start_date));
+      if (!rows?.length) return null;
+      return <section key={group} aria-label={group} className="mt-8 space-y-4">
+        <h2 className="font-semibold text-xl capitalize">{group === "review" ? "Under review" : group}</h2>
+        {rows.map(t => <article key={t.id} className="rounded-2xl border border-gray-200 overflow-hidden sm:flex">
+          {t.property.image_url && <Image alt="" width={240} height={200} src={t.property.image_url}
+            className="object-cover w-full h-48 sm:h-auto sm:w-60" />}
+          <div className="p-5 space-y-2">
+            <h3 className="text-lg font-bold">{t.property.published ?
+              <Link href={"/properties/" + t.property.id}>{t.property.title}</Link> : t.property.title}</h3>
+            <p>{t.start_date} – {t.end_date} · Guests {t.guests}</p>
+            {t.total_price && t.nightly_rate && t.fee &&
+              <p>{t.number_of_nights} × {money(t.nightly_rate, t.currency)} + {money(t.fee, t.currency)} fee
+                <strong> · {money(t.total_price, t.currency)} {t.currency}</strong></p>}
+            <p className="text-xs text-gray-500 break-all">Reference {t.id}</p>
+            {group === "past" && <WriteReview tripId={t.id} reviewed={t.reviewed} />}
+            {group === "upcoming" && <>
+              <p className="text-sm">Free cancellation before check-in day ({t.stay_timezone}).</p>
+              {confirm === t.id ? <div className="space-x-4">
+                <button disabled={pending} className="font-bold text-rose-700" onClick={() => cancel(t.id)}>Confirm cancellation</button>
+                <button disabled={pending} className="underline" onClick={() => setConfirm("")}>Keep trip</button>
+              </div> : <button disabled={pending} className="underline" onClick={() => setConfirm(t.id)}>Cancel booking</button>}
+            </>}
+          </div>
+        </article>)}
+      </section>;
+    })}
+  </main>;
 }
-
-// import Image from "next/image";
-
-// import apiService from "../services/apiService";
-
-// const MyReservationsPage = async () => {
-//   const reservations = await apiService.get(
-//     "/api/properties/reservations/mine/"
-//   );
-//   return (
-//     <main className="max-w-[1500px] mx-auto px-6 pb-6">
-//       <h1 className="my-6 mb-6 text-2xl">My reservations</h1>
-//       <div className="space-y-4">
-//         {reservations.map((reservation: any) => {
-//           return (
-//             <div className="p-5 grid grid-cols-1 md:grid-cols-4 gap-4 shadow-md border border-gray-300 rounded-xl">
-//               <div className="col-span-1">
-//                 <div className="relative overflow-hidden aspect-square rounded-xl">
-//                   <Image
-//                     src="/beach_1.jpg"
-//                     fill
-//                     className="hover:scale-110 object-cover transition h-full w-full"
-//                     alt="Beach house"
-//                   />
-//                 </div>
-//               </div>
-//               <div className="col-span-1 md:col-span-3 space-y-2">
-//                 <h2 className="mb-4 text-lg">Property Name</h2>
-//                 <p className="mb-2">
-//                   Check In Date:
-//                   <strong>11/07/2025</strong>
-//                 </p>
-//                 <p className="mb-2">
-//                   Check Out Date:
-//                   <strong>13/07/2025</strong>
-//                 </p>
-//                 <p className="mb-2">
-//                   Number of Nights:
-//                   <strong>2</strong>
-//                 </p>
-//                 <p className="mb-2">
-//                   Total Price:
-//                   <strong>$200</strong>
-//                 </p>
-//                 <div className="mt-6 inline-block cursor-pointer py-4 px-6 bg-red-400 text-white rounded-xl">
-//                   Go to property
-//                 </div>
-//               </div>
-//             </div>
-//           );
-//         })}
-//       </div>
-//     </main>
-//   );
-// };
-// export default MyReservationsPage;
