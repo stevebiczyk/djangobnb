@@ -1,33 +1,11 @@
-"use client";
+import Link from "next/link";
+import type { ConversationType } from "@/app/inbox/page";
 
-import { useRouter } from "next/navigation";
-import { ConversationType } from "@/app/inbox/page";
-import CustomButton from "../forms/CustomButton";
-
-interface ConversationProps {
-  conversation: ConversationType;
-  userId: string;
+export default function Conversation({conversation,userId}:{conversation:ConversationType;userId:string}) {
+  const other = conversation.participants.find(p=>p.id!==userId);
+  return <Link className="flex items-center justify-between rounded-xl border border-gray-200 px-6 py-5 hover:bg-rose-50"
+    href={"/inbox/"+conversation.id}>
+    <strong>{other?.name || "Member"}</strong>
+    <span className="text-sm text-gray-600">{conversation.modified_at.slice(0,10)} →</span>
+  </Link>;
 }
-
-const Coversation: React.FC<ConversationProps> = async ({
-  conversation,
-  userId,
-}) => {
-  const router = useRouter();
-  const otherUser = conversation.participants.find(
-    (participant) => participant.id !== userId
-  );
-
-  return (
-    <div className="px-6 py-4 cursor-pointer border border-gray-300 rounded-xl">
-      <p className="mb-6 text-xl">{otherUser?.name}</p>
-      <p
-        onClick={() => router.push(`/inbox/${conversation.id}`)}
-        className="text-red-700"
-      >
-        Go to conversation
-      </p>
-    </div>
-  );
-};
-export default Coversation;
